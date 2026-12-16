@@ -80,7 +80,7 @@ main{padding-bottom:40px}
 .lbox h2{font:700 34px/1 var(--cond);margin:0 0 6px;color:var(--pru)}.lsub{color:var(--mut);margin:0 0 20px}
 #loginF label{display:block;font-weight:500;margin-bottom:6px}#loginF input{width:100%}
 .lbtn{width:100%;margin-top:12px;background:var(--pru);color:var(--pruI);border-color:var(--pru);font-weight:600}.lbtn:disabled{opacity:.6}
-.lmsg{margin:12px 0 0;color:var(--mut);min-height:1.2em}.lmsg.err{color:var(--bad)}
+.lnk{background:none;border:0;padding:6px 0;color:var(--pru);text-decoration:underline;cursor:pointer;font:inherit}.lmsg{margin:12px 0 0;color:var(--mut);min-height:1.2em}.lmsg.err{color:var(--bad)}
 dialog#acct{border:1px solid var(--line);border-radius:10px;background:var(--sheet);color:var(--ink);padding:18px;width:min(440px,calc(100vw - 24px))}dialog#acct::backdrop{background:rgba(0,0,0,.4)}
 #acList li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}#acList button{min-height:34px;padding:2px 10px}#acAdd input{flex:1;min-width:0}
 </style>
@@ -94,7 +94,7 @@ dialog#acct{border:1px solid var(--line);border-radius:10px;background:var(--she
 <button data-t="fiche"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h7"/></svg>Fiche</button>
 </nav><button id="mode" type="button" aria-label="État de l’enregistrement"><i class="dot"></i><span class="mt">Chargement…</span></button></header>
 <div id="login" hidden><div class="lbox"><h2>Proddesk</h2><p class="lsub">Plan de plateau et stock matériel de l’agence.</p>
-<form id="loginF"><label for="loginE">Adresse e-mail</label><input id="loginE" type="email" autocomplete="email" inputmode="email" required placeholder="prenom@agence.com"><button id="loginB" class="lbtn">Recevoir le lien de connexion</button><p id="loginM" class="lmsg" role="status"></p></form>
+<form id="loginF"><label for="loginE">Adresse e-mail</label><input id="loginE" type="email" autocomplete="email" inputmode="email" required placeholder="prenom@agence.com"><label for="loginP" style="margin-top:12px">Mot de passe</label><input id="loginP" type="password" autocomplete="current-password" required minlength="6" placeholder="6 caractères minimum"><button id="loginB" class="lbtn">Se connecter</button><p id="loginM" class="lmsg" role="status"></p><button id="loginT" type="button" class="lnk">Première visite ? Créer mon mot de passe</button></form>
 <div id="denied" hidden><p class="lmsg err"><b id="deniedE"></b> n’a pas accès à Proddesk.</p><p class="lsub">Demandez à l’administrateur d’ajouter cette adresse, ou connectez-vous avec une autre.</p><button id="deniedOut" class="lbtn">Changer d’adresse</button></div></div></div>
 <dialog id="acct"><div class="insp-h"><h3 style="margin:0">Compte</h3><button id="acClose" type="button">Fermer</button></div>
 <p id="acMail" class="mut"></p><p id="acStatus" class="mut"></p>
@@ -197,12 +197,12 @@ function onSnap(col,snap){const o={};snap.docs.forEach(d=>o[d.id]=d.data());for(
 async function pull(c){const r=await SB.from(c).select('id,data');if(r.error){setMode('Données non joignables ('+(r.error.code||'erreur')+')',1);return}onSnap(c,{docs:r.data.map(x=>({id:x.id,data:()=>x.data})),metadata:{fromCache:false}})}
 const pullT={};const pullSoon=c=>{clearTimeout(pullT[c]);pullT[c]=setTimeout(()=>pull(c),300)};
 const showLogin=(on)=>{$('#login').hidden=!on};
-function loginFlow(){return new Promise(res=>{showLogin(true);const f=$('#loginF'),em=$('#loginE'),msg=$('#loginM'),btn=$('#loginB');
-SB.auth.onAuthStateChange((ev,se)=>{if(se&&(ev==='SIGNED_IN'||ev==='INITIAL_SESSION')){res(se)}});
-f.onsubmit=async ev=>{ev.preventDefault();const mail=em.value.trim().toLowerCase();if(!mail)return;btn.disabled=true;msg.className='lmsg';msg.textContent='Envoi du lien…';
-const r=await SB.auth.signInWithOtp({email:mail,options:{emailRedirectTo:location.origin+location.pathname}});btn.disabled=false;
-if(r.error){msg.className='lmsg err';msg.textContent=/rate|limit/i.test(r.error.message)?'Trop de demandes. Attendez quelques minutes avant de réessayer.':'Envoi impossible : '+r.error.message;return}
-msg.textContent='Lien envoyé à '+mail+'. Ouvrez-le depuis cet appareil pour entrer.'}})}
+function loginFlow(){return new Promise(res=>{showLogin(true);const f=$('#loginF'),em=$('#loginE'),pw=$('#loginP'),msg=$('#loginM'),btn=$('#loginB'),tg=$('#loginT');let nu=false;
+tg.onclick=()=>{nu=!nu;btn.textContent=nu?'Créer mon compte':'Se connecter';tg.textContent=nu?'J’ai déjà un compte : me connecter':'Première visite ? Créer mon mot de passe';pw.autocomplete=nu?'new-password':'current-password';msg.textContent=''};
+f.onsubmit=async ev=>{ev.preventDefault();const mail=em.value.trim().toLowerCase(),pass=pw.value;if(!mail||!pass)return;btn.disabled=true;msg.className='lmsg';msg.textContent='Connexion…';
+const r=nu?await SB.auth.signUp({email:mail,password:pass}):await SB.auth.signInWithPassword({email:mail,password:pass});btn.disabled=false;
+if(r.error){msg.className='lmsg err';const m=r.error.message||'';msg.textContent=/invalid login/i.test(m)?'E-mail ou mot de passe incorrect.':/already|registered/i.test(m)?'Ce compte existe déjà : connectez-vous.':/rate|limit/i.test(m)?'Trop d’essais. Réessayez dans quelques minutes.':'Échec : '+m;return}
+if(r.data&&r.data.session)res(r.data.session);else{msg.textContent='Compte créé, mais la confirmation par e-mail est encore active dans Supabase.'}}})}
 async function initData(){
 let se=(await SB.auth.getSession()).data.session;if(!se)se=await loginFlow();
 me=(se.user.email||'').toLowerCase();
