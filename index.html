@@ -187,7 +187,7 @@ const MICKW={mhf:'main',mcr:'cravate|dji',mfil:'podcast|filaire|micro',inst:'\\b
 let S={stock:{},events:{},config:{}},DB=null,loaded={},curId=null,created=false,dirty={},timers={},queue={};
 const LS=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem(k));localStorage.setItem(k,JSON.stringify(v))}catch(e){return null}};
 let modeText='';function setMode(t,bad){const m=$('#mode'),w=m.querySelector('.mt');modeText=t;m.title=t;m.setAttribute('aria-label',t);m.classList.toggle('bad',!!bad);w.textContent=bad?(/^Local/.test(t)?'Local':'Attention'):'';if($('#acStatus'))$('#acStatus').textContent=t}
-const SB_URL='https://vfmlcnguxroujqqssiwb.supabase.co',SB_KEY='sb_publishable_Vu-fFFYrT-T4B8L50zG7ig_yK5F-UxU';
+const SB_URL='https://oeoqxxhihtxeyuolqvsf.supabase.co',SB_KEY='sb_publishable_AOnjwwgym0Y2XrFRo07F7w__EMYmXPd';
 const SB=supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
 let me='',isAdmin=false;
 function push(col,id){const p=col+'/'+id;queue[p]=(queue[p]||Promise.resolve()).then(async()=>{const o=S[col][id];try{const r=o?await SB.from(col).upsert({id,data:o,updated_at:new Date().toISOString()}):await SB.from(col).delete().eq('id',id);if(r.error)throw r.error;if(dirty[p]&&dirty[p].o===o)delete dirty[p]}catch(e){setMode('Enregistrement refusé ('+(e&&(e.code||e.message)||'erreur')+') : modifications non enregistrées',1)}})}
